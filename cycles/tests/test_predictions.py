@@ -1,13 +1,13 @@
 """Tests for the prediction logic. They do not need the database.
 
-Run with: python manage.py test cycles
+Run with: python manage.py test cycles.tests.test_predictions
 """
 from datetime import date, timedelta
 from types import SimpleNamespace
 
 from django.test import SimpleTestCase
 
-from .predictions import (
+from cycles.predictions import (
     average_cycle_length,
     current_status,
     cycle_lengths,
