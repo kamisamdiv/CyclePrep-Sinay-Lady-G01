@@ -18,6 +18,7 @@ Members can say whether their cycle is **regular** or **irregular**:
 |---|---|
 | Project Development 1 | Account feature: registration, login/logout, role-based dashboards, profile |
 | Project Development 2 | Core feature: cycle logging and prediction (vertical slice) |
+| Project Development 3 | Hardening: validation, access control, data integrity, email reminders (ISS-01), automated tests |
 
 ## Technology stack
 
@@ -171,3 +172,45 @@ docs/          Project reports (PD2 completion report)
   `.gitignore` and is never committed.
 - `venv/`, `__pycache__/`, and uploaded files in `media/` are also excluded from the
   repository.
+
+5. (Optional) Send the email heads-up to every member who is due one today.
+   By default the emails are printed in the terminal; set the SMTP values in
+   `.env` to send real emails. Run it once a day (for example with Windows
+   Task Scheduler or cron).
+
+   ```bash
+   python manage.py send_reminders
+   ```
+
+## Running the tests
+
+The tests are in `accounts/tests.py` (standard features) and `cycles/tests/`
+(core feature, database constraints, predictions, and email reminders).
+
+```bash
+python manage.py test            # run every test
+python manage.py test cycles     # core feature only
+python manage.py test accounts   # standard features only
+python manage.py test -v 2       # list each test by name
+```
+
+Django creates a temporary `test_postgres` database on Supabase, runs the
+tests there, and deletes it at the end, so your real data is never touched.
+If a previous run was interrupted, answer `yes` when Django asks to delete the
+old test database. To run the tests without internet access, set
+`TEST_WITH_SQLITE=True` in `.env` (the app itself still uses Supabase).
+
+## Hardening (Project Development 3)
+
+| Area | What is in place |
+|---|---|
+| Validation | Server-side form validation on every form (pages use `novalidate`, so the browser does not hide server errors). Cycle rules: no future dates, end not before start, max 15 days, no overlap, one ongoing period. |
+| Error pages | Custom 400, 403, 404, and 500 pages. With `DEBUG=False` no traceback is shown; errors are logged in the terminal. |
+| Access control | Every core view needs login and checks the role in the view (`@role_required`). Logs are fetched with `get_object_or_404(CycleLog, pk=pk, user=request.user)`, so another member's ID returns 404. |
+| HTTP methods | `require_GET` / `require_http_methods`; delete and update only happen through POST with a CSRF token. Delete asks for confirmation first. |
+| Data integrity | Database constraints on `CycleLog` (end after start, unique start per member, one ongoing per member), model validators, `transaction.atomic()` on multi-step saves, a row lock against double submits, and redirect after every successful POST. |
+| Security | Django ORM only, no `\|safe` on user input, secrets and `DEBUG` in `.env`, HttpOnly session cookie, `X-Frame-Options: DENY`. |
+
+To check the custom error pages locally, set `DEBUG=False` in `.env` and run
+`python manage.py runserver --insecure` (the `--insecure` flag keeps the CSS
+working while `DEBUG` is off).
