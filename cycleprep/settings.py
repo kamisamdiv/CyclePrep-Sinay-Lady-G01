@@ -5,6 +5,7 @@ Secrets (SECRET_KEY, database credentials) are loaded from a .env file
 that is NOT committed to GitHub. See .env.example for the required keys.
 """
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -95,8 +96,15 @@ DATABASES = {
         'OPTIONS': {
             'sslmode': 'require',
         },
+        # `manage.py test` creates a separate test_postgres database and
+        # deletes it afterwards, so tests never touch the real data.
     }
 }
+
+# Fallback only for running tests without internet access:
+# set TEST_WITH_SQLITE=True in .env. The app itself always uses Supabase.
+if 'test' in sys.argv and os.getenv('TEST_WITH_SQLITE', 'False') == 'True':
+    DATABASES['default'] = {'ENGINE': 'django.db.backends.sqlite3', 'NAME': ':memory:'}
 
 
 # Password validation
