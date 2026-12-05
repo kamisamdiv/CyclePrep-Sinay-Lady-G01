@@ -14,7 +14,7 @@ Members can say whether their cycle is **regular** or **irregular**:
 
 ## Live system
 
-- **Deployment link:** https://YOUR-PROJECT.vercel.app
+- **Deployment link:** cycleprep-sinay.vercel.app
 - **GitHub repository:** https://github.com/kamisamdiv/CyclePrep-Sinay-Lady-G01
 
 > Hosted on Vercel's free plan. The first load after a break can take a few
@@ -24,9 +24,9 @@ Members can say whether their cycle is **regular** or **irregular**:
 
 | Role | Username | Password | What to try |
 |---|---|---|---|
-| Admin | `testadmin` | `YOUR-TEST-PASSWORD` | Admin dashboard, all cycle logs (read-only) |
-| Member (regular cycle) | `testmember` | `YOUR-TEST-PASSWORD` | Next-period prediction and heads-up, cycle log CRUD |
-| Member (irregular cycle) | `testirregular` | `YOUR-TEST-PASSWORD` | Days since last period and likely phase |
+| Admin | `testadmin` | `CyclePrep2026!` | Admin dashboard, all cycle logs (read-only) |
+| Member (regular cycle) | `testmember` | `CyclePrep2026!` | Next-period prediction and heads-up, cycle log CRUD |
+| Member (irregular cycle) | `testirregular` | `CyclePrep2026!` | Days since last period and likely phase |
 
 ## Increments
 
@@ -176,7 +176,7 @@ PostgreSQL database.
    |---|---|
    | `SECRET_KEY` | a new generated key (not the local one) |
    | `DEBUG` | `False` |
-   | `DATABASE_URL` | Supabase **Session pooler** connection string |
+   | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Supabase **Session pooler** values |
    | `SECURE_COOKIES` | `True` |
    | `SECURE_SSL_REDIRECT` | `True` |
 
