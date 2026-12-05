@@ -12,6 +12,22 @@ Members can say whether their cycle is **regular** or **irregular**:
 - **Irregular:** CyclePrep shows the days (and months) since the last period and
   the likely current phase (menstrual, follicular, ovulation, or luteal).
 
+## Live system
+
+- **Deployment link:** https://YOUR-PROJECT.vercel.app
+- **GitHub repository:** https://github.com/kamisamdiv/CyclePrep-Sinay-Lady-G01
+
+> Hosted on Vercel's free plan. The first load after a break can take a few
+> seconds while the server starts.
+
+### Test accounts (test passwords only)
+
+| Role | Username | Password | What to try |
+|---|---|---|---|
+| Admin | `testadmin` | `YOUR-TEST-PASSWORD` | Admin dashboard, all cycle logs (read-only) |
+| Member (regular cycle) | `testmember` | `YOUR-TEST-PASSWORD` | Next-period prediction and heads-up, cycle log CRUD |
+| Member (irregular cycle) | `testirregular` | `YOUR-TEST-PASSWORD` | Days since last period and likely phase |
+
 ## Increments
 
 | Increment | Contents |
@@ -19,6 +35,7 @@ Members can say whether their cycle is **regular** or **irregular**:
 | Project Development 1 | Account feature: registration, login/logout, role-based dashboards, profile |
 | Project Development 2 | Core feature: cycle logging and prediction (vertical slice) |
 | Project Development 3 | Hardening: validation, access control, data integrity, email reminders (ISS-01), automated tests |
+| Project Development 4 | Deployment on Vercel with Supabase, production settings, Final SRS |
 
 ## Technology stack
 
@@ -92,18 +109,14 @@ Members can say whether their cycle is **regular** or **irregular**:
    python -m pip install -r requirements.txt
    ```
 
-3. Copy `.env.example` to `.env` and fill in your own values. The database values
-   come from Supabase (**Connect > Direct > Session pooler**).
+3. Copy `.env.example` to `.env` and fill in your own values. `DATABASE_URL` is the
+   Supabase connection string (**Connect > Session pooler**). Leave it empty to use SQLite.
 
    ```
-   SECRET_KEY=your-generated-secret-key
+   SECRET_KEY=your-secret-key
    DEBUG=True
    ALLOWED_HOSTS=127.0.0.1,localhost
-   DB_NAME=postgres
-   DB_USER=postgres.your-project-ref
-   DB_PASSWORD=your-database-password
-   DB_HOST=your-pooler-host.pooler.supabase.com
-   DB_PORT=5432
+   DATABASE_URL=postgresql://user:password@host:5432/postgres
    ```
 
    Generate a secret key with:
@@ -130,12 +143,66 @@ Members can say whether their cycle is **regular** or **irregular**:
    python manage.py test cycles
    ```
 
+## Deployment (Vercel + Supabase)
+
+The app runs on [Vercel](https://vercel.com) (free Hobby plan) as a Python
+serverless function, with WhiteNoise for static files and the same Supabase
+PostgreSQL database.
+
+**Production settings in the code**
+
+- `DEBUG` defaults to `False`; `SECRET_KEY` and `DATABASE_URL` come from
+  environment variables only.
+- `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` read from environment variables, and
+  Vercel's own domains (`VERCEL_URL`, `VERCEL_PROJECT_PRODUCTION_URL`) are added
+  automatically.
+- `vercel.json` sends every request to `cycleprep/wsgi.py`, which Vercel runs with
+  its production Python runtime (no `runserver`).
+- WhiteNoise serves the CSS and the Django admin styles.
+- `SECURE_PROXY_SSL_HEADER` lets Django know requests came in over HTTPS through
+  Vercel's proxy; secure cookies and the HTTPS redirect are turned on by env vars.
+
+**Steps followed**
+
+1. Pushed the `deploy/production-settings` branch, opened a pull request into
+   `develop`, then a pull request from `develop` into `main`.
+2. Applied all migrations to Supabase from my laptop (same `DATABASE_URL`):
+   `python manage.py migrate`
+3. On Vercel: **Add New > Project**, imported this GitHub repository.
+   Production branch: `main`. Framework preset: **Other**. Build settings left empty.
+4. Environment variables (Vercel > Settings > Environment Variables):
+
+   | Key | Value |
+   |---|---|
+   | `SECRET_KEY` | a new generated key (not the local one) |
+   | `DEBUG` | `False` |
+   | `DATABASE_URL` | Supabase **Session pooler** connection string |
+   | `SECURE_COOKIES` | `True` |
+   | `SECURE_SSL_REDIRECT` | `True` |
+
+5. Deployed, then created the test accounts and sample data once from my laptop:
+   `python manage.py seed_demo --password <test-password>`
+6. Checked in a private window: HTTPS, login for each role, cycle logging and
+   predictions, CSS loading, and the custom 404 page at `/does-not-exist/`.
+
+**Database selection** (`cycleprep/settings.py`): `DATABASE_URL` is used first, then
+the `DB_*` values, and SQLite (`db.sqlite3`) only when neither is set. Locally
+(`DEBUG=True`), if PostgreSQL cannot be reached the app falls back to SQLite
+instead of crashing; on the deployed site the fallback is off, so the data
+always stays in Supabase. To read a different env file, set `ENV_FILE`
+(for example `ENV_FILE=sir.env`).
+
+Vercel's server folder is read-only, so uploaded profile photos are kept in
+temporary storage and can disappear after a while. All other data is in Supabase.
+
 ## Branching strategy
 
 - `main`: stable code only, updated through pull requests from `develop`
 - `develop`: integration branch
 - `feature/<name>`: one branch per feature, merged into `develop` with a pull request
   (`feature/cycle-logging`, `feature/cycle-prediction`)
+- `hardening/<area>`, `test/<name>`, `fix/<issue>`: PD3 hardening, tests, and bug fixes
+- `deploy/<task>`: deployment work (`deploy/production-settings`)
 
 ## Main pages
 
@@ -163,7 +230,7 @@ cycles/        Core feature: CycleLog and Symptom models, form, views, predictio
 cycleprep/     Project settings and root URL configuration
 templates/     Django templates (base layout, account pages, dashboards, cycle pages)
 static/        CSS
-docs/          Project reports (PD2 completion report)
+docs/          Project reports (PD2, PD3) and the Final SRS
 ```
 
 ## Security notes

@@ -13,6 +13,9 @@ __pycache__/
 # Uploaded files (profile photos)
 media/
 
+# collectstatic output
+staticfiles/
+
 # Local database / logs
 db.sqlite3
 *.log
